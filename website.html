@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sapaan Layar Penuh — Deteksi Otomatis HP & Komputer</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Animasi halus untuk transisi antar layar dan elemen mengambang */
+        @keyframes fadeScaleIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.96) translateY(12px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        @keyframes slowZoom {
+            0% {
+                transform: scale(1);
+            }
+            100% {
+                transform: scale(1.06);
+            }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        .animate-fade-scale {
+            animation: fadeScaleIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .animate-slow-zoom {
+            animation: slowZoom 22s ease-in-out infinite alternate;
+        }
+
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes floatPetal {
+            0% {
+                transform: translateY(105vh) rotate(0deg) scale(0.8);
+                opacity: 0;
+            }
+            15% {
+                opacity: 0.75;
+            }
+            85% {
+                opacity: 0.65;
+            }
+            100% {
+                transform: translateY(-15vh) rotate(360deg) scale(1.15);
+                opacity: 0;
+            }
+        }
+
+        .romantic-particle {
+            position: absolute;
+            border-radius: 9999px;
+            pointer-events: none;
+            animation: floatPetal linear infinite;
+        }
+
+        /* Glassmorphism panel */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .glass-dark {
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .glass-romantic {
+            background: rgba(45, 12, 28, 0.56);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(251, 113, 133, 0.35);
+            box-shadow: 0 20px 50px -12px rgba(225, 29, 72, 0.28);
+        }
+
+        /* Bayangan teks agar selalu kontras dan terbaca tajam di atas foto apa pun */
+        .hero-text-shadow {
+            text-shadow: 0 4px 24px rgba(0, 0, 0, 0.65), 0 1px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Mode Simulasi HP saat diuji di layar besar */
+        .simulated-mobile-frame {
+            width: 390px !important;
+            max-width: 94vw !important;
+            height: 844px !important;
+            max-height: 90vh !important;
+            border-radius: 2.75rem !important;
+            border: 8px solid rgba(30, 41, 59, 0.92) !important;
+            box-shadow: 0 25px 70px -15px rgba(0, 0, 0, 0.85), 0 0 0 2px rgba(255, 255, 255, 0.15) !important;
+            overflow: hidden !important;
+            position: relative !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen w-full overflow-x-hidden selection:bg-indigo-500 selection:text-white">
+
+    <!-- Notifikasi Toast -->
+    <div id="toast-container" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- TAMPILAN 1: FORM INPUT NAMA (AWAL)                                    -->
+    <!-- ===================================================================== -->
+    <section id="input-screen" class="relative min-h-screen w-full flex items-center justify-center p-4 sm:p-6 overflow-hidden transition-opacity duration-500">
+        <!-- Latar Belakang Gradien & Cahaya Dekoratif -->
+        <div class="absolute inset-0 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 z-0"></div>
+        <div class="absolute -top-32 -left-32 w-96 h-96 bg-indigo-600/30 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-sky-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+        <!-- Kartu Form Glassmorphism -->
+        <div id="input-card" class="relative z-10 w-full max-w-md glass-panel rounded-3xl p-6 sm:p-9 shadow-2xl animate-fade-scale">
+            
+            <!-- Tanda Kepemilikan / Kontrol Sistem di Halaman Depan -->
+            <div class="flex justify-center mb-3">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-amber-500/20 via-indigo-500/20 to-sky-500/20 border border-amber-300/35 text-xs font-semibold text-amber-200 shadow-sm">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-300 shrink-0"></i>
+                    <span>Website ini dikontrol oleh <strong class="text-white font-bold">Ali Alkatiri</strong></span>
+                </div>
+            </div>
+
+            <!-- Indikator Deteksi Perangkat Real-time di Halaman Awal -->
+            <div class="flex justify-center mb-6">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-medium text-indigo-200">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <i id="intro-device-icon" data-lucide="monitor" class="w-3.5 h-3.5 text-sky-300"></i>
+                    <span id="intro-device-label">Mendeteksi perangkat...</span>
+                </div>
+            </div>
+
+            <!-- Judul & Subjudul -->
+            <div class="text-center mb-7">
+                <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-2">
+                    Selamat Datang
+                </h1>
+                <p class="text-sm text-slate-300 leading-relaxed">
+                    Masukkan nama Anda untuk menampilkan sapaan layar penuh yang menyesuaikan otomatis dengan layar <span class="text-sky-300 font-semibold">HP</span> maupun <span class="text-indigo-300 font-semibold">Komputer</span>.
+                </p>
+            </div>
+
+            <!-- Form Input Nama -->
+            <form id="name-form" onsubmit="handleFormSubmit(event)" class="space-y-4" novalidate>
+                <div>
+                    <label for="user-name-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+                        Nama Lengkap atau Panggilan
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="user" class="w-5 h-5"></i>
+                        </div>
+                        <input 
+                            type="text" 
+                            id="user-name-input" 
+                            placeholder="Masukkan nama Anda..." 
+                            autocomplete="off"
+                            maxlength="45"
+                            class="w-full pl-11 pr-4 py-3.5 rounded-2xl bg-slate-900/60 border border-white/20 text-white placeholder-slate-400 text-base focus:outline-none focus:ring-2 focus:ring-sky-400 focus:border-transparent transition-all"
+                        >
+                    </div>
+                    <!-- Pesan Validasi Error -->
+                    <p id="validation-error" class="hidden mt-2 text-xs font-medium text-rose-300 flex items-center gap-1.5">
+                        <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Silakan masukkan nama Anda terlebih dahulu sebelum melanjutkan.</span>
+                    </p>
+                </div>
+
+                <!-- Opsi Foto Kustom / Pilih Galeri (Opsional) -->
+                <div class="pt-1">
+                    <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-white/5 border border-white/10">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <img 
+                                id="preview-thumb" 
+                                src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=200&q=80" 
+                                onerror="this.src='https://placehold.co/200x200/1e293b/ffffff?text=Foto'"
+                                alt="Pratinjau Latar" 
+                                class="w-11 h-11 rounded-xl object-cover border border-white/25 shrink-0"
+                            >
+                            <div class="truncate">
+                                <p class="text-xs font-semibold text-white truncate" id="selected-photo-name">Latar Default: Lembah Yosemite</p>
+                                <p class="text-[11px] text-slate-400">Otomatis penuh 100% layar</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="openPhotoModal()" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium text-slate-200 transition-colors" title="Pilih Koleksi Foto">
+                                Koleksi
+                            </button>
+                            <label class="cursor-pointer px-2.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-xs font-medium text-sky-200 transition-colors" title="Unggah Foto Sendiri">
+                                <span>Unggah</span>
+                                <input type="file" id="custom-photo-input" accept="image/*" class="hidden" onchange="handleCustomPhotoUpload(event)">
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tombol Submit -->
+                <button 
+                    type="submit" 
+                    class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-indigo-500 via-blue-600 to-sky-500 hover:from-indigo-600 hover:to-sky-600 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-indigo-600/30 transition-all flex items-center justify-center gap-2 mt-2"
+                >
+                    <span>Tampilkan</span>
+                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAMPILAN 2: FULL-SCREEN PHOTO & ADAPTIVE DEVICE DISPLAY (100vw x 100vh)-->
+    <!-- ===================================================================== -->
+    <section id="fullscreen-display" class="hidden fixed inset-0 w-screen h-[100dvh] bg-slate-950 z-20 flex items-center justify-center overflow-hidden">
+        
+        <!-- Container Utama yang Beradaptasi Penuh (100vw x 100dvh atau Frame Simulasi HP) -->
+        <div id="adaptive-viewport" class="relative w-screen h-[100dvh] overflow-hidden transition-all duration-500 flex flex-col justify-between">
+            
+            <!-- Foto Latar Belakang Full-Screen -->
+            <img 
+                id="fullscreen-photo" 
+                src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=85" 
+                onerror="this.src='https://placehold.co/1920x1080/0f172a/e2e8f0?text=Layar+Penuh+Estetik'"
+                alt="Foto Latar Layar Penuh" 
+                class="absolute inset-0 w-full h-full object-cover object-center animate-slow-zoom select-none"
+            >
+
+            <!-- Lapisan Overlay Gradien Gelap Halus agar Teks Selalu Kontras & Terbaca Jelas -->
+            <div id="ambient-gradient-overlay" class="absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/30 to-slate-950/75 pointer-events-none transition-all duration-700"></div>
+
+            <!-- Wadah Partikel Cahaya Hangat / Kelopak Romantis (Aktif khusus untuk Eka) -->
+            <div id="romantic-particles-layer" class="hidden absolute inset-0 overflow-hidden pointer-events-none z-[5]"></div>
+
+            <!-- BARIS ATAS: Badge Deteksi Perangkat & Tombol Kontrol Mengambang -->
+            <header class="relative z-10 w-full p-4 sm:p-6 md:p-8 flex flex-wrap items-center justify-between gap-3">
+                
+                <!-- Badge Status Perangkat (HP vs Komputer) -->
+                <div id="device-status-badge" class="glass-dark px-3.5 py-2 rounded-2xl flex items-center gap-2.5 shadow-lg">
+                    <div id="device-badge-icon-wrap" class="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-300">
+                        <i id="active-device-icon" data-lucide="monitor" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <p id="active-device-title" class="text-xs sm:text-sm font-bold text-white tracking-tight">
+                                Tampilan Layar Komputer / Desktop
+                            </p>
+                        </div>
+                        <p id="active-device-specs" class="text-[10px] sm:text-[11px] text-slate-300 font-medium">
+                            Mode Lanskap • 1440 × 900 px
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Tombol Kontrol Mengambang (Floating Action Buttons) -->
+                <div class="flex items-center gap-2">
+                    <!-- Toggle Simulasi Pratinjau HP vs Komputer (Hanya muncul di layar lebar agar bisa diuji) -->
+                    <button 
+                        id="preview-toggle-btn" 
+                        onclick="togglePreviewSimulation()" 
+                        class="hidden md:flex items-center gap-1.5 glass-dark hover:bg-white/20 px-3.5 py-2.5 rounded-2xl text-xs font-semibold text-slate-200 transition-all shadow-lg"
+                        title="Uji Pratinjau Tampilan HP vs Layar Komputer"
+                    >
+                        <i id="preview-toggle-icon" data-lucide="smartphone" class="w-4 h-4 text-amber-300"></i>
+                        <span id="preview-toggle-text">Uji Layar HP</span>
+                    </button>
+
+                    <!-- Tombol Ganti Foto -->
+                    <button 
+                        onclick="openPhotoModal()" 
+                        class="flex items-center gap-1.5 glass-dark hover:bg-white/20 px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold text-white transition-all shadow-lg"
+                        title="Ganti atau Unggah Foto Layar Penuh"
+                    >
+                        <i data-lucide="image" class="w-4 h-4 text-sky-300"></i>
+                        <span>Ganti Foto</span>
+                    </button>
+
+                    <!-- Tombol Ganti Nama -->
+                    <button 
+                        onclick="returnToInputScreen()" 
+                        class="flex items-center gap-1.5 glass-dark hover:bg-white/20 px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold text-white transition-all shadow-lg"
+                        title="Kembali ke Form Input Nama"
+                    >
+                        <i data-lucide="edit-3" class="w-4 h-4 text-indigo-300"></i>
+                        <span>Ubah Nama</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- TENGAH: Tampilan Nama Pengguna & Sambutan Personal (Adaptif HP vs Komputer) -->
+            <main id="hero-content-wrapper" class="relative z-10 w-full px-5 sm:px-10 md:px-16 my-auto flex flex-col items-center text-center transition-all duration-300">
+                
+                <!-- Sapaan Waktu Dinamis / Badge Spesial -->
+                <div id="greeting-pill" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-dark text-xs sm:text-sm font-semibold text-sky-200 mb-3 sm:mb-4 shadow-md transition-all">
+                    <i id="greeting-pill-icon" data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>
+                    <span id="dynamic-greeting">Selamat Datang</span>
+                </div>
+
+                <!-- Nama Pengguna Besar & Kontras Tinggi -->
+                <h1 id="displayed-user-name" class="font-display font-extrabold text-white tracking-tight hero-text-shadow break-words max-w-full leading-tight transition-all duration-300 text-4xl sm:text-6xl md:text-7xl lg:text-8xl">
+                    Nama Pengguna
+                </h1>
+
+                <!-- Pesan Sambutan Personal & Konteks Perangkat (Untuk Nama Umum) -->
+                <p id="personal-welcome-msg" class="mt-4 sm:mt-6 text-sm sm:text-lg md:text-xl text-slate-100/95 max-w-2xl font-normal leading-relaxed hero-text-shadow">
+                    Menampilkan pengalaman visual layar penuh yang dioptimalkan khusus untuk perangkat Anda.
+                </p>
+
+                <!-- KARTU KUTIPAN CINTA MENYENTUH (KHUSUS JIKA NAMA = "EKA") -->
+                <div id="eka-love-card" class="hidden mt-4 sm:mt-6 w-full max-w-2xl glass-romantic rounded-3xl p-5 sm:p-7 text-center transition-all duration-500 animate-fade-scale">
+                    <div class="flex items-center justify-center gap-2 text-rose-300 mb-2.5">
+                        <i data-lucide="heart" class="w-4 h-4 fill-rose-400 text-rose-400 animate-pulse"></i>
+                        <span class="text-[11px] sm:text-xs font-bold uppercase tracking-widest text-rose-200">Untaian Rasa Untuk Eka</span>
+                        <i data-lucide="heart" class="w-4 h-4 fill-rose-400 text-rose-400 animate-pulse"></i>
+                    </div>
+                    <blockquote id="eka-love-quote" class="text-sm sm:text-lg md:text-xl font-medium italic text-rose-50 leading-relaxed hero-text-shadow transition-opacity duration-300">
+                        "Di antara jutaan langkah yang pernah kutempuh, mengenalmu adalah perjalanan paling indah yang tak pernah ingin kuakhiri, Eka."
+                    </blockquote>
+                    <div class="mt-4 pt-3 border-t border-rose-300/20 flex flex-wrap items-center justify-between gap-2">
+                        <span id="eka-quote-counter" class="text-[11px] text-rose-200/80 font-medium">Kutipan 1 dari 6</span>
+                        <button 
+                            type="button"
+                            onclick="cycleEkaLoveQuote()" 
+                            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-rose-500/30 hover:bg-rose-500/50 border border-rose-300/40 text-xs font-semibold text-white transition-all active:scale-95 shadow-sm"
+                        >
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-rose-200"></i>
+                            <span>Ganti Kutipan Cinta</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kartu Informasi Mode Layar (Berubah proporsi antara HP dan Komputer) -->
+                <div id="device-mode-card" class="mt-5 sm:mt-7 glass-dark rounded-2xl px-4 py-2.5 sm:px-6 sm:py-3 inline-flex flex-wrap items-center justify-center gap-3 sm:gap-5 text-xs sm:text-sm text-slate-200 shadow-xl">
+                    <div class="flex items-center gap-2">
+                        <i id="card-device-icon" data-lucide="monitor" class="w-4 h-4 text-sky-400"></i>
+                        <span id="card-device-mode" class="font-semibold text-white">Mode Layar Komputer</span>
+                    </div>
+                    <span class="text-white/25 hidden sm:inline">|</span>
+                    <div class="flex items-center gap-1.5 text-slate-300">
+                        <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+                        <span id="card-orientation-label">Tata Letak Lebar (100vw × 100vh)</span>
+                    </div>
+                </div>
+            </main>
+
+            <!-- BAWAH: Footer Minimalis -->
+            <footer class="relative z-10 w-full p-4 sm:p-6 flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-300/90">
+                <span id="footer-photo-credit">Foto: Pemandangan Alam Estetik</span>
+                <div class="inline-flex items-center gap-1.5 bg-black/35 border border-white/15 px-3 py-1 rounded-full backdrop-blur-xs text-slate-200">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-amber-300 shrink-0"></i>
+                    <span>Website ini dikontrol oleh <strong class="text-white font-semibold">Ali Alkatiri</strong></span>
+                </div>
+                <span id="live-clock" class="font-mono font-medium bg-black/30 px-2.5 py-1 rounded-lg backdrop-blur-xs">00:00</span>
+            </footer>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL PILIHAN KOLEKSI FOTO & UNGGAH FOTO KUSTOM                       -->
+    <!-- ===================================================================== -->
+    <div id="photo-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+        <div class="w-full max-w-2xl bg-slate-900 border border-white/15 rounded-3xl p-5 sm:p-7 shadow-2xl animate-fade-scale max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between pb-4 border-b border-white/10">
+                <div>
+                    <h2 class="text-lg font-bold text-white">Pilih Foto Layar Penuh</h2>
+                    <p class="text-xs text-slate-400">Pilih dari galeri estetik atau unggah foto dari perangkat Anda</p>
+                </div>
+                <button onclick="closePhotoModal()" class="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Grid Galeri Foto Bawaan -->
+            <div class="py-4 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-3" id="preset-gallery-grid">
+                <!-- Diisi otomatis oleh JavaScript -->
+            </div>
+
+            <!-- Bagian Unggah Foto Kustom -->
+            <div class="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <p class="text-xs text-slate-400">Mendukung format JPG, PNG, WebP dari HP atau Komputer.</p>
+                <label class="w-full sm:w-auto cursor-pointer px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-md">
+                    <i data-lucide="upload" class="w-4 h-4"></i>
+                    <span>Unggah Foto Perangkat</span>
+                    <input type="file" accept="image/*" class="hidden" onchange="handleCustomPhotoUpload(event); closePhotoModal();">
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. DATA KOLEKSI FOTO ESTETIK BERKUALITAS TINGGI
+        // ==========================================
+        const PRESET_PHOTOS = [
+            {
+                id: 'yosemite',
+                title: 'Lembah Yosemite',
+                url: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=85',
+                thumb: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=75'
+            },
+            {
+                id: 'aurora',
+                title: 'Aurora Borealis',
+                url: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=1920&q=85',
+                thumb: 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=400&q=75'
+            },
+            {
+                id: 'ocean',
+                title: 'Samudra Senja',
+                url: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=85',
+                thumb: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=75'
+            },
+            {
+                id: 'mountain',
+                title: 'Puncak Alpen',
+                url: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=85',
+                thumb: 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=400&q=75'
+            },
+            {
+                id: 'city',
+                title: 'Cakrawala Malam',
+                url: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1920&q=85',
+                thumb: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=400&q=75'
+            },
+            {
+                id: 'forest',
+                title: 'Hutan Berkabut',
+                url: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=1920&q=85',
+                thumb: 'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=400&q=75'
+            }
+        ];
+
+        // Koleksi Kata-Kata Cinta Menyentuh Khusus untuk Nama "Eka"
+        const EKA_LOVE_QUOTES = [
+            "Di antara jutaan langkah yang pernah kutempuh, mengenalmu adalah perjalanan paling indah yang tak pernah ingin kuakhiri, Eka.",
+            "Eka, mencintaimu bukan sekadar tentang memiliki, melainkan tentang menemukan rumah paling tenang di dalam setiap detak jantungmu.",
+            "Jika waktu bisa kuhentikan sejenak, aku ingin menyimpannya di saat senyummu merekah—karena di sanalah seluruh bahagiaku bermuara, Eka.",
+            "Tak perlu kata-kata megah untuk menjelaskan arti hadirmu; cukup dengan namamu, Eka, seluruh sunyi di hatiku berubah menjadi doa yang hangat.",
+            "Bintang boleh berganti dan senja boleh tenggelam, namun rasaku padamu akan selalu tinggal, menetap lembut di ruang terdalam hati, Eka.",
+            "Dari sekian banyak kebetulan di semesta ini, dipertemukan denganmu adalah keajaiban terindah yang selalu kusyukuri setiap hari, Eka."
+        ];
+
+        // ==========================================
+        // 2. STATE APLIKASI
+        // ==========================================
+        const appState = {
+            userName: '',
+            isEkaSpecial: false,
+            ekaQuoteIndex: 0,
+            hasManualPhoto: false,
+            selectedPhotoUrl: PRESET_PHOTOS[0].url,
+            selectedPhotoTitle: PRESET_PHOTOS[0].title,
+            isSimulatedMobile: false, // Opsi simulasi pratinjau HP di komputer
+            detectedType: 'desktop'    // 'mobile' | 'desktop'
+        };
+
+        // ==========================================
+        // 3. INISIALISASI & EVENT LISTENERS
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            renderPresetGallery();
+            initRomanticParticles();
+            updateDeviceDetection();
+            updateGreetingAndClock();
+
+            // Perbarui deteksi perangkat secara real-time saat layar di-resize atau dirotasi
+            window.addEventListener('resize', () => {
+                // Jika layar benar-benar mengecil ke ukuran HP, matikan mode simulasi manual
+                if (window.innerWidth < 768 && appState.isSimulatedMobile) {
+                    appState.isSimulatedMobile = false;
+                }
+                updateDeviceDetection();
+            });
+
+            // Perbarui jam setiap 15 detik
+            setInterval(updateGreetingAndClock, 15000);
+
+            // Hapus pesan error saat pengguna mulai mengetik nama
+            const nameInput = document.getElementById('user-name-input');
+            nameInput.addEventListener('input', () => {
+                document.getElementById('validation-error').classList.add('hidden');
+                nameInput.classList.remove('border-rose-400', 'ring-2', 'ring-rose-400/50');
+            });
+
+            // Fokus otomatis ke input nama
+            nameInput.focus();
+        });
+
+        // ==========================================
+        // 4. DETEKSI PERANGKAT OTOMATIS (HP VS KOMPUTER)
+        // ==========================================
+        function detectIsMobileDevice() {
+            // Kombinasi deteksi lebar layar (< 768px) dan User-Agent perangkat seluler
+            const isNarrowScreen = window.innerWidth < 768;
+            const isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            return isNarrowScreen || (isMobileUA && window.innerWidth < 1024);
+        }
+
+        function updateDeviceDetection() {
+            const realMobile = detectIsMobileDevice();
+            const effectiveMobile = appState.isSimulatedMobile || realMobile;
+            appState.detectedType = effectiveMobile ? 'mobile' : 'desktop';
+
+            const width = appState.isSimulatedMobile ? 390 : window.innerWidth;
+            const height = appState.isSimulatedMobile ? 844 : window.innerHeight;
+            const orientation = height >= width ? 'Potret / Vertikal' : 'Lanskap / Lebar';
+
+            // 1. Update Indikator di Tampilan Awal (Form Input)
+            const introLabel = document.getElementById('intro-device-label');
+            const introIcon = document.getElementById('intro-device-icon');
+            if (realMobile) {
+                introLabel.textContent = `Terdeteksi: Perangkat HP / Mobile (${width}×${height})`;
+                introIcon.setAttribute('data-lucide', 'smartphone');
+            } else {
+                introLabel.textContent = `Terdeteksi: Layar Komputer / Desktop (${width}×${height})`;
+                introIcon.setAttribute('data-lucide', 'monitor');
+            }
+
+            // 2. Update Elemen di Tampilan Layar Penuh
+            const adaptiveViewport = document.getElementById('adaptive-viewport');
+            const badgeTitle = document.getElementById('active-device-title');
+            const badgeSpecs = document.getElementById('active-device-specs');
+            const activeIcon = document.getElementById('active-device-icon');
+            const badgeIconWrap = document.getElementById('device-badge-icon-wrap');
+
+            const cardMode = document.getElementById('card-device-mode');
+            const cardIcon = document.getElementById('card-device-icon');
+            const cardOrientation = document.getElementById('card-orientation-label');
+            const heroWrapper = document.getElementById('hero-content-wrapper');
+            const displayedName = document.getElementById('displayed-user-name');
+            const welcomeMsg = document.getElementById('personal-welcome-msg');
+
+            if (effectiveMobile) {
+                // TAMPILAN KHUSUS HP / MOBILE
+                badgeTitle.textContent = appState.isSimulatedMobile 
+                    ? 'Simulasi Tampilan Layar HP' 
+                    : 'Tampilan Layar HP / Mobile';
+                badgeSpecs.textContent = `${orientation} • ${width} × ${height} px`;
+                activeIcon.setAttribute('data-lucide', 'smartphone');
+                badgeIconWrap.className = 'w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-300';
+
+                cardMode.textContent = 'Tampilan Layar HP (Mobile)';
+                cardIcon.setAttribute('data-lucide', 'smartphone');
+                cardIcon.className = 'w-4 h-4 text-amber-400';
+                cardOrientation.textContent = 'Tata Letak Vertikal Layar Penuh';
+
+                // Penyesuaian proporsi tipografi & tata letak potret HP
+                heroWrapper.className = 'relative z-10 w-full px-5 my-auto flex flex-col items-center text-center transition-all duration-300';
+                displayedName.className = appState.isEkaSpecial
+                    ? 'font-display font-extrabold text-white tracking-tight hero-text-shadow break-words max-w-full leading-tight transition-all duration-300 text-3xl sm:text-5xl'
+                    : 'font-display font-extrabold text-white tracking-tight hero-text-shadow break-words max-w-full leading-tight transition-all duration-300 text-4xl sm:text-5xl';
+                welcomeMsg.textContent = `Halo ${appState.userName || 'Sahabat'}, tampilan foto ini disesuaikan secara vertikal memenuhi seluruh layar HP Anda.`;
+
+                if (appState.isSimulatedMobile) {
+                    adaptiveViewport.classList.add('simulated-mobile-frame');
+                } else {
+                    adaptiveViewport.classList.remove('simulated-mobile-frame');
+                }
+            } else {
+                // TAMPILAN KHUSUS KOMPUTER / DESKTOP
+                badgeTitle.textContent = 'Tampilan Layar Komputer / Desktop';
+                badgeSpecs.textContent = `${orientation} • ${width} × ${height} px`;
+                activeIcon.setAttribute('data-lucide', 'monitor');
+                badgeIconWrap.className = 'w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-300';
+
+                cardMode.textContent = 'Tampilan Layar Komputer (Desktop)';
+                cardIcon.setAttribute('data-lucide', 'monitor');
+                cardIcon.className = 'w-4 h-4 text-sky-400';
+                cardOrientation.textContent = 'Tata Letak Lebar (100vw × 100vh)';
+
+                // Penyesuaian proporsi tipografi & tata letak lebar komputer
+                adaptiveViewport.classList.remove('simulated-mobile-frame');
+                heroWrapper.className = 'relative z-10 w-full px-12 lg:px-20 my-auto flex flex-col items-center text-center transition-all duration-300';
+                displayedName.className = appState.isEkaSpecial
+                    ? 'font-display font-extrabold text-white tracking-tight hero-text-shadow break-words max-w-5xl leading-tight transition-all duration-300 text-4xl md:text-6xl lg:text-7xl'
+                    : 'font-display font-extrabold text-white tracking-tight hero-text-shadow break-words max-w-5xl leading-tight transition-all duration-300 text-5xl md:text-7xl lg:text-8xl';
+                welcomeMsg.textContent = `Halo ${appState.userName || 'Sahabat'}, nikmati tampilan layar lebar beresolusi penuh yang dioptimalkan khusus untuk layar komputer Anda.`;
+            }
+
+            // Update tombol simulasi jika di desktop
+            const toggleText = document.getElementById('preview-toggle-text');
+            const toggleIcon = document.getElementById('preview-toggle-icon');
+            if (toggleText && toggleIcon) {
+                if (appState.isSimulatedMobile) {
+                    toggleText.textContent = 'Kembali ke Layar Komputer';
+                    toggleIcon.setAttribute('data-lucide', 'monitor');
+                } else {
+                    toggleText.textContent = 'Uji Layar HP';
+                    toggleIcon.setAttribute('data-lucide', 'smartphone');
+                }
+            }
+
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 5. ALUR SUBMIT NAMA & LOGIKA KHUSUS "EKA"
+        // ==========================================
+        function checkIsEkaName(name) {
+            const normalized = name.trim().toLowerCase();
+            // Cocok jika nama persis "eka" atau mengandung kata "eka" secara utuh (misal: "Eka", "eka", "EKA", "Eka Putri")
+            return normalized === 'eka' || /\beka\b/.test(normalized);
+        }
+
+        function initRomanticParticles() {
+            const layer = document.getElementById('romantic-particles-layer');
+            layer.innerHTML = '';
+            const colors = ['rgba(251, 113, 133, 0.55)', 'rgba(253, 186, 116, 0.5)', 'rgba(244, 63, 94, 0.45)', 'rgba(255, 228, 230, 0.6)'];
+            for (let i = 0; i < 18; i++) {
+                const dot = document.createElement('span');
+                const size = Math.floor(Math.random() * 10) + 6;
+                dot.className = 'romantic-particle';
+                dot.style.width = `${size}px`;
+                dot.style.height = `${size}px`;
+                dot.style.left = `${Math.random() * 100}%`;
+                dot.style.background = colors[i % colors.length];
+                dot.style.boxShadow = `0 0 12px ${colors[i % colors.length]}`;
+                dot.style.animationDuration = `${Math.random() * 10 + 9}s`;
+                dot.style.animationDelay = `${Math.random() * 8}s`;
+                layer.appendChild(dot);
+            }
+        }
+
+        function applySpecialNameTheme(isEka) {
+            appState.isEkaSpecial = isEka;
+            const loveCard = document.getElementById('eka-love-card');
+            const standardMsg = document.getElementById('personal-welcome-msg');
+            const particlesLayer = document.getElementById('romantic-particles-layer');
+            const overlay = document.getElementById('ambient-gradient-overlay');
+            const greetingPill = document.getElementById('greeting-pill');
+            const greetingIcon = document.getElementById('greeting-pill-icon');
+
+            if (isEka) {
+                // Aktifkan tampilan romantis & kata-kata cinta menyentuh untuk Eka
+                loveCard.classList.remove('hidden');
+                standardMsg.classList.add('hidden');
+                particlesLayer.classList.remove('hidden');
+                overlay.className = 'absolute inset-0 bg-gradient-to-b from-rose-950/65 via-slate-950/35 to-rose-950/80 pointer-events-none transition-all duration-700';
+                greetingPill.className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-romantic text-xs sm:text-sm font-semibold text-rose-200 mb-3 sm:mb-4 shadow-md transition-all';
+                greetingIcon.setAttribute('data-lucide', 'heart');
+                greetingIcon.className = 'w-3.5 h-3.5 text-rose-400 fill-rose-400';
+
+                // Otomatis pilih foto bernuansa senja hangat jika pengguna belum memilih foto manual
+                if (!appState.hasManualPhoto) {
+                    const sunsetPhoto = PRESET_PHOTOS.find(p => p.id === 'ocean') || PRESET_PHOTOS[2];
+                    document.getElementById('fullscreen-photo').src = sunsetPhoto.url;
+                    document.getElementById('footer-photo-credit').textContent = `Latar Romantis: ${sunsetPhoto.title}`;
+                }
+
+                renderEkaLoveQuote();
+            } else {
+                // Kembalikan ke tampilan standar yang elegan
+                loveCard.classList.add('hidden');
+                standardMsg.classList.remove('hidden');
+                particlesLayer.classList.add('hidden');
+                overlay.className = 'absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/30 to-slate-950/75 pointer-events-none transition-all duration-700';
+                greetingPill.className = 'inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-dark text-xs sm:text-sm font-semibold text-sky-200 mb-3 sm:mb-4 shadow-md transition-all';
+                greetingIcon.setAttribute('data-lucide', 'sparkles');
+                greetingIcon.className = 'w-3.5 h-3.5 text-amber-300';
+
+                // Gunakan foto yang dipilih di state
+                document.getElementById('fullscreen-photo').src = appState.selectedPhotoUrl;
+                document.getElementById('footer-photo-credit').textContent = `Latar Layar Penuh: ${appState.selectedPhotoTitle}`;
+            }
+
+            lucide.createIcons();
+        }
+
+        function renderEkaLoveQuote() {
+            const quoteEl = document.getElementById('eka-love-quote');
+            const counterEl = document.getElementById('eka-quote-counter');
+            quoteEl.style.opacity = '0';
+            setTimeout(() => {
+                quoteEl.textContent = `"${EKA_LOVE_QUOTES[appState.ekaQuoteIndex]}"`;
+                counterEl.textContent = `Kutipan ${appState.ekaQuoteIndex + 1} dari ${EKA_LOVE_QUOTES.length}`;
+                quoteEl.style.opacity = '1';
+            }, 180);
+        }
+
+        function cycleEkaLoveQuote() {
+            appState.ekaQuoteIndex = (appState.ekaQuoteIndex + 1) % EKA_LOVE_QUOTES.length;
+            renderEkaLoveQuote();
+        }
+
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            const inputEl = document.getElementById('user-name-input');
+            const errorEl = document.getElementById('validation-error');
+            const cardEl = document.getElementById('input-card');
+            const rawName = inputEl.value.trim();
+
+            // Validasi jika nama kosong
+            if (!rawName) {
+                errorEl.classList.remove('hidden');
+                inputEl.classList.add('border-rose-400', 'ring-2', 'ring-rose-400/50');
+                cardEl.classList.remove('animate-shake');
+                void cardEl.offsetWidth; // Trigger reflow agar animasi shake berulang
+                cardEl.classList.add('animate-shake');
+                inputEl.focus();
+                return;
+            }
+
+            appState.userName = rawName;
+            document.getElementById('displayed-user-name').textContent = appState.userName;
+            
+            // Cek apakah nama adalah "Eka" (case-insensitive)
+            const isEka = checkIsEkaName(rawName);
+            applySpecialNameTheme(isEka);
+
+            // Perbarui teks sambutan sesuai perangkat yang terdeteksi
+            updateDeviceDetection();
+            updateGreetingAndClock();
+
+            // Transisi mulus dari tampilan input ke tampilan foto layar penuh
+            const inputScreen = document.getElementById('input-screen');
+            const fullScreen = document.getElementById('fullscreen-display');
+
+            inputScreen.classList.add('opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+                inputScreen.classList.add('hidden');
+                fullScreen.classList.remove('hidden');
+                fullScreen.classList.add('animate-fade-scale');
+            }, 250);
+        }
+
+        function returnToInputScreen() {
+            appState.isSimulatedMobile = false;
+            updateDeviceDetection();
+
+            const inputScreen = document.getElementById('input-screen');
+            const fullScreen = document.getElementById('fullscreen-display');
+
+            fullScreen.classList.add('hidden');
+            fullScreen.classList.remove('animate-fade-scale');
+            inputScreen.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+
+            const inputEl = document.getElementById('user-name-input');
+            inputEl.focus();
+            inputEl.select();
+        }
+
+        function togglePreviewSimulation() {
+            appState.isSimulatedMobile = !appState.isSimulatedMobile;
+            updateDeviceDetection();
+            showToast(
+                appState.isSimulatedMobile 
+                    ? 'Mode Pratinjau Layar HP diaktifkan' 
+                    : 'Kembali ke Mode Layar Komputer penuh'
+            );
+        }
+
+        // ==========================================
+        // 6. MANAJEMEN FOTO GALERI & UNGGAH KUSTOM
+        // ==========================================
+        function renderPresetGallery() {
+            const grid = document.getElementById('preset-gallery-grid');
+            grid.innerHTML = '';
+
+            PRESET_PHOTOS.forEach(photo => {
+                const isSelected = appState.selectedPhotoUrl === photo.url;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => {
+                    selectPhoto(photo.url, photo.title);
+                    closePhotoModal();
+                };
+                btn.className = `group relative aspect-video rounded-2xl overflow-hidden border-2 transition-all ${
+                    isSelected ? 'border-sky-400 ring-2 ring-sky-400/40' : 'border-white/10 hover:border-white/40'
+                }`;
+                btn.innerHTML = `
+                    <img src="${photo.thumb}" onerror="this.src='https://placehold.co/400x225/1e293b/ffffff?text=${encodeURIComponent(photo.title)}'" alt="${photo.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex items-end p-2.5">
+                        <span class="text-xs font-semibold text-white truncate">${photo.title}</span>
+                    </div>
+                    ${isSelected ? '<div class="absolute top-2 right-2 w-5 h-5 rounded-full bg-sky-500 text-white flex items-center justify-center shadow-md"><i data-lucide="check" class="w-3 h-3"></i></div>' : ''}
+                `;
+                grid.appendChild(btn);
+            });
+            lucide.createIcons();
+        }
+
+        function selectPhoto(url, title) {
+            appState.hasManualPhoto = true;
+            appState.selectedPhotoUrl = url;
+            appState.selectedPhotoTitle = title;
+
+            document.getElementById('fullscreen-photo').src = url;
+            document.getElementById('preview-thumb').src = url;
+            document.getElementById('selected-photo-name').textContent = `Latar: ${title}`;
+            document.getElementById('footer-photo-credit').textContent = `Latar Layar Penuh: ${title}`;
+
+            renderPresetGallery();
+            showToast(`Foto latar diubah ke "${title}"`);
+        }
+
+        function handleCustomPhotoUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            if (!file.type.startsWith('image/')) {
+                showToast('Harap pilih file gambar yang valid (JPG, PNG, WebP).', 'error');
+                return;
+            }
+
+            const objectUrl = URL.createObjectURL(file);
+            const cleanName = file.name.replace(/\.[^/.]+$/, "");
+            selectPhoto(objectUrl, cleanName || 'Foto Kustom Anda');
+        }
+
+        function openPhotoModal() {
+            renderPresetGallery();
+            document.getElementById('photo-modal').classList.remove('hidden');
+        }
+
+        function closePhotoModal() {
+            document.getElementById('photo-modal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 7. SAPAAN WAKTU DINAMIS & UTILITAS TOAST
+        // ==========================================
+        function updateGreetingAndClock() {
+            const now = new Date();
+            const hour = now.getHours();
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const hoursStr = String(hour).padStart(2, '0');
+
+            let greeting = 'Selamat Datang';
+            if (appState.isEkaSpecial) {
+                greeting = 'Spesial Untukmu';
+            } else if (hour >= 4 && hour < 11) {
+                greeting = 'Selamat Pagi';
+            } else if (hour >= 11 && hour < 15) {
+                greeting = 'Selamat Siang';
+            } else if (hour >= 15 && hour < 18) {
+                greeting = 'Selamat Sore';
+            } else {
+                greeting = 'Selamat Malam';
+            }
+
+            document.getElementById('dynamic-greeting').textContent = greeting;
+            document.getElementById('live-clock').textContent = `${hoursStr}:${minutes}`;
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'error' ? 'bg-rose-600/95' : 'bg-slate-900/90 border border-white/15';
+
+            toast.className = `${bgClass} backdrop-blur-md text-white px-4 py-2.5 rounded-full shadow-xl text-xs font-semibold flex items-center gap-2 transition-all duration-300 opacity-0 -translate-y-2`;
+            toast.innerHTML = `
+                <i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 text-sky-400 shrink-0"></i>
+                <span>${message}</span>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('opacity-0', '-translate-y-2');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+    </script>
+</body>
+</html>
